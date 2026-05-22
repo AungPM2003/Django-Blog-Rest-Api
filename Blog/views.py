@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from django.http import request,JsonResponse,HttpResponse
-from rest_framework.parsers import JSONParser
+from rest_framework.response import Response
+from rest_framework import status
 from Blog.serializers import BlogPostSerializer
 from Blog.models import BlogModel
 
@@ -10,33 +11,31 @@ def blog_list(request):
     if request.method == "GET":
         blogs = BlogModel.objects.all()
         serialized_data = BlogPostSerializer(blogs,many=True)
-        return JsonResponse(serialized_data.data,safe=False)
+        return Response(data=serialized_data.data)
     elif request.method == "POST":
-        data = JSONParser().parse(request)
-        serialized_data = BlogPostSerializer(data=data)
+        serialized_data = BlogPostSerializer(data=request.data)
         if serialized_data.is_valid():
             serialized_data.save()
-            return JsonResponse(serialized_data.data,status=201)
-        return JsonResponse(serialized_data.errors,status=400)
+            return Response(data=serialized_data.data,status=status.HTTP_201_CREATED)
+        return Response(serialized_data.errors,status=status.HTTP_400_BAD_REQUEST)
 
 
 def blog_detail(request,pk):
     try:
         blog = BlogModel.objects.get(pk=pk)
     except blog.DoesNotExist:
-        return HttpResponse(status=404)
+        return Response(status=status.HTTP_404_NOT_FOUND)
 
     if request.method == "GET":
         serialized_data = BlogPostSerializer(blog)
-        return JsonResponse(serialized_data.data)
+        return Response(serialized_data.data)
     elif request.method == "PUT":
-        data = JSONParser().parse(request)
-        serialized_data = BlogPostSerializer(blog,data=data)
+        # data = JSONParser().parse(request)
+        serialized_data = BlogPostSerializer(blog,data=request.data)
         if serialized_data.is_valid():
             serialized_data.save()
-            return JsonResponse(serialized_data.data)
-        return JsonResponse(serialized_data.errors,status=400)
+            return Response(serialized_data.data)
+        return Response(serialized_data.errors,status=status.HTTP_400_BAD_REQUEST)
     elif request.method == "DELETE":
         blog.delete()
-        
-        return HttpResponse(status=204)
+        return Response(status=status.HTTP_204_NO_CONTENT)
